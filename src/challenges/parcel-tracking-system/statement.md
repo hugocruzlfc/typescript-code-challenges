@@ -2,20 +2,19 @@
 
 ## Description
 
-Implement an in-memory parcel tracking system.
+Implement an in-memory parcel tracking system. Each parcel is identified by a string ID and stores named attributes with numeric values.
 
-The system stores parcels identified by a unique `parcelId`. Each parcel contains multiple attributes represented as key-value pairs.
+The system exposes operations to create and retrieve attributes, conditionally update and remove them, list all attributes, and find an attribute by name prefix.
 
-### Data model
+## Data Model
 
-- `parcelId`: string — unique parcel identifier.
-- `attribute`: string — attribute name.
-- `value`: number — integer attribute value.
-- `timestamp`: number — operation timestamp.
+- `timestamp: number` — supplied to every operation. In this Level 2 implementation it is accepted as part of the API but does not affect storage or query results.
+- `parcelId: string` — parcel identifier.
+- `attribute: string` — attribute name.
+- `value: number` — stored attribute value.
+- Each parcel contains at most one current value for a given attribute name.
 
----
-
-## Level 1 — Basic Operations
+## Operations
 
 ### 1. setAttribute
 
@@ -28,11 +27,9 @@ setAttribute(
 ): void
 ```
 
-Creates or overwrites an attribute for the specified parcel.
+Creates the parcel if it does not exist, then creates or overwrites the specified attribute.
 
-If the parcel does not exist, it must be created.
-
-If the attribute already exists, its value must be overwritten.
+Overwriting an existing attribute changes its value without creating a duplicate entry.
 
 ### 2. getAttribute
 
@@ -44,12 +41,9 @@ getAttribute(
 ): number | null
 ```
 
-Returns the current value of the specified attribute.
+Returns the current value of the requested attribute.
 
-Returns `null` if:
-
-- The parcel does not exist.
-- The requested attribute does not exist.
+Returns `null` when the parcel or attribute does not exist.
 
 ### 3. updateIfMatch
 
@@ -63,12 +57,10 @@ updateIfMatch(
 ): boolean
 ```
 
-Updates an attribute only if its current value equals `expectedValue`.
+Updates the attribute only when its current value equals `expectedValue`.
 
-Returns:
-
-- `true` if the attribute was successfully updated.
-- `false` if the current value does not match or the parcel/attribute does not exist.
+- Returns `true` when the update is performed.
+- Returns `false` when the parcel or attribute does not exist, or its current value differs from `expectedValue`.
 
 ### 4. removeIfMatch
 
@@ -81,16 +73,10 @@ removeIfMatch(
 ): boolean
 ```
 
-Removes an attribute only if its current value equals `expectedValue`.
+Removes the attribute only when its current value equals `expectedValue`.
 
-Returns:
-
-- `true` if the attribute was successfully removed.
-- `false` if the current value does not match or the parcel/attribute does not exist.
-
----
-
-## Additional Query Operations
+- Returns `true` when the attribute is removed.
+- Returns `false` when the parcel or attribute does not exist, or its current value differs from `expectedValue`.
 
 ### 5. getAllAttributes
 
@@ -101,13 +87,10 @@ getAllAttributes(
 ): string[]
 ```
 
-Returns all attributes belonging to the specified parcel.
+Returns all attributes stored for the parcel. Each item uses the format `attribute(value)`.
 
-Each result must follow this format:
-
-`attribute(value)`
-
-Returns an empty array if the parcel does not exist.
+- Returns an empty array when the parcel does not exist or has no attributes.
+- Results preserve the attribute insertion order of the underlying map. Updating an existing attribute does not change its position.
 
 ### 6. getAttributesByPrefix
 
@@ -119,22 +102,24 @@ getAttributesByPrefix(
 ): string[]
 ```
 
-Searches for attributes whose names start with the specified prefix.
+Finds the first attribute, in insertion order, whose name starts with `prefix`.
 
-Returns the first matching attribute in the expected ordering, formatted as:
+- Returns a single formatted item, `attribute(value)`, when a match is found.
+- Returns an empty array when the parcel does not exist or no attribute matches.
+- An empty prefix matches the first attribute, if one exists.
 
-`attribute(value)`
+## General Behaviour and Scope
 
-Returns an empty array if no matching attribute exists or the parcel does not exist.
+- Data is held in memory for the lifetime of the system instance.
+- Multiple parcels can be stored independently.
+- Attribute names are matched exactly and prefix matching is case-sensitive.
+- Each parcel stores the latest value for each attribute; historical versions are not retained.
+- The timestamp argument is part of each method signature but is not used for time-based history or expiration in this implementation.
 
----
+## Complexity
 
-## General Requirements
+Let `n` be the number of attributes in a parcel.
 
-- Store parcel data in memory.
-- Support multiple parcels.
-- Support multiple attributes per parcel.
-- Allow attribute values to be overwritten.
-- Handle missing parcels and attributes safely.
-- Preserve the exact method signatures required by the challenge.
-- Follow the ordering and timestamp rules specified in the original challenge.
+- Attribute lookup, insertion, update and deletion use JavaScript `Map` operations and are O(1) on average.
+- Listing all attributes is O(n).
+- Prefix lookup is O(n) in the worst case because attributes are checked in insertion order.
