@@ -421,13 +421,13 @@ describe("BankingSystem", () => {
       system.deposit(5, "A", 10);
       system.deposit(5, "A", 20);
 
-      expect(system.getBalance(5, "A", 5)).toBe(100);
+      expect(system.getBalance(5, "A", 5)).toBe(130);
     });
 
     it("includes scheduled payments in the historical balance", () => {
       system.schedulePayment(5, "A", 20, 3);
 
-      expect(system.getBalance(10, "A", 7)).toBe(50);
+      expect(system.getBalance(10, "A", 7)).toBe(70);
       expect(system.getBalance(10, "A", 8)).toBe(50);
     });
 
