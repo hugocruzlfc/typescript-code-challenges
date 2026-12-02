@@ -198,4 +198,134 @@ describe("BankingSystem", () => {
       ]);
     });
   });
+
+  describe("schedulePayment", () => {
+    beforeEach(() => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+      system.deposit(3, "A", 500);
+    });
+
+    it("schedules a payment and returns a sequential payment ID", () => {
+      expect(system.schedulePayment(4, "A", 100, 10)).toBe("payment1");
+      expect(system.schedulePayment(5, "A", 50, 10)).toBe("payment2");
+    });
+
+    it("returns null when the account does not exist", () => {
+      expect(system.schedulePayment(4, "MISSING", 100, 10)).toBeNull();
+    });
+
+    it("does not debit the account when the payment is scheduled", () => {
+      system.schedulePayment(4, "A", 200, 10);
+
+      expect(system.deposit(5, "A", 1)).toBe(501);
+    });
+
+    it("executes a due payment before the next operation", () => {
+      system.schedulePayment(4, "A", 200, 10);
+
+      expect(system.deposit(14, "A", 100)).toBe(400);
+    });
+
+    it("does not execute a payment before its scheduled timestamp", () => {
+      system.schedulePayment(4, "A", 200, 10);
+
+      expect(system.deposit(13, "A", 1)).toBe(501);
+      expect(system.deposit(14, "A", 1)).toBe(300);
+    });
+
+    it("counts successfully executed payments as outgoing spending", () => {
+      system.schedulePayment(4, "A", 200, 10);
+
+      expect(system.topSpenders(14, 2)).toEqual(["A(200)", "B(0)"]);
+    });
+
+    it("marks a payment as failed when the account has insufficient funds", () => {
+      system.schedulePayment(4, "A", 600, 10);
+
+      expect(system.deposit(14, "A", 100)).toBe(600);
+      expect(system.topSpenders(15, 2)).toEqual(["A(0)", "B(0)"]);
+    });
+
+    it("processes payments in chronological order", () => {
+      system.schedulePayment(4, "A", 400, 20); // Due at 24.
+      system.schedulePayment(5, "A", 200, 10); // Due at 15.
+
+      expect(system.deposit(24, "A", 1)).toBe(99);
+      expect(system.topSpenders(25, 2)).toEqual(["A(600)", "B(0)"]);
+    });
+
+    it("preserves creation order when payments have the same timestamp", () => {
+      system.schedulePayment(4, "A", 400, 10);
+      system.schedulePayment(5, "A", 200, 9);
+
+      expect(system.deposit(14, "A", 1)).toBe(101);
+      expect(system.topSpenders(15, 2)).toEqual(["A(400)", "B(0)"]);
+    });
+  });
+
+  describe("cancelScheduledPayment", () => {
+    beforeEach(() => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+      system.deposit(3, "A", 500);
+    });
+
+    it("cancels a pending payment", () => {
+      const paymentId = system.schedulePayment(4, "A", 200, 10)!;
+
+      expect(system.cancelScheduledPayment(5, "A", paymentId)).toBe(true);
+      expect(system.deposit(14, "A", 1)).toBe(501);
+      expect(system.topSpenders(15, 2)).toEqual(["A(0)", "B(0)"]);
+    });
+
+    it("returns false when the payment does not exist", () => {
+      expect(system.cancelScheduledPayment(4, "A", "payment999")).toBe(false);
+    });
+
+    it("returns false when the account does not exist", () => {
+      const paymentId = system.schedulePayment(4, "A", 100, 10)!;
+
+      expect(
+        system.cancelScheduledPayment(5, "MISSING", paymentId),
+      ).toBe(false);
+    });
+
+    it("returns false when the payment belongs to another account", () => {
+      const paymentId = system.schedulePayment(4, "A", 100, 10)!;
+
+      expect(system.cancelScheduledPayment(5, "B", paymentId)).toBe(false);
+      expect(system.deposit(14, "A", 1)).toBe(401);
+    });
+
+    it("returns false when the payment has already executed", () => {
+      const paymentId = system.schedulePayment(4, "A", 100, 10)!;
+
+      system.deposit(14, "A", 1);
+
+      expect(system.cancelScheduledPayment(15, "A", paymentId)).toBe(false);
+    });
+
+    it("returns false when the payment has already failed", () => {
+      const paymentId = system.schedulePayment(4, "A", 600, 10)!;
+
+      system.deposit(14, "A", 1);
+
+      expect(system.cancelScheduledPayment(15, "A", paymentId)).toBe(false);
+    });
+
+    it("executes a payment due at the cancellation timestamp before attempting cancellation", () => {
+      const paymentId = system.schedulePayment(4, "A", 100, 10)!;
+
+      expect(system.cancelScheduledPayment(14, "A", paymentId)).toBe(false);
+      expect(system.deposit(15, "A", 1)).toBe(401);
+    });
+
+    it("returns false when the payment was already cancelled", () => {
+      const paymentId = system.schedulePayment(4, "A", 100, 10)!;
+
+      expect(system.cancelScheduledPayment(5, "A", paymentId)).toBe(true);
+      expect(system.cancelScheduledPayment(6, "A", paymentId)).toBe(false);
+    });
+  });
 });
