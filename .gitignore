@@ -1,0 +1,17 @@
+node_modules/
+.pnpm-store/
+
+# Coverage and build outputs
+coverage/
+dist/
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
