@@ -79,4 +79,123 @@ describe("BankingSystem", () => {
       expect(system.transfer(5, "A", "B", 100)).toBe(0);
     });
   });
+
+  describe("topSpenders", () => {
+    it("returns accounts ordered by total outgoing amount", () => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+      system.createAccount(3, "C");
+
+      system.deposit(4, "A", 500);
+      system.deposit(5, "B", 300);
+
+      system.transfer(6, "A", "B", 200);
+      system.transfer(7, "A", "C", 100);
+      system.transfer(8, "B", "C", 300);
+
+      expect(system.topSpenders(9, 3)).toEqual([
+        "A(300)",
+        "B(300)",
+        "C(0)",
+      ]);
+    });
+
+    it("accumulates outgoing amounts across multiple transfers", () => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+      system.createAccount(3, "C");
+
+      system.deposit(4, "A", 500);
+      system.transfer(5, "A", "B", 100);
+      system.transfer(6, "A", "C", 150);
+
+      expect(system.topSpenders(7, 3)).toEqual([
+        "A(250)",
+        "B(0)",
+        "C(0)",
+      ]);
+    });
+
+    it("does not count deposits or incoming transfers as outgoing spending", () => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+      system.createAccount(3, "C");
+
+      system.deposit(4, "A", 100);
+      system.deposit(5, "B", 500);
+      system.transfer(6, "A", "B", 50);
+
+      expect(system.topSpenders(7, 3)).toEqual([
+        "A(50)",
+        "B(0)",
+        "C(0)",
+      ]);
+    });
+
+    it("sorts tied accounts by account ID in lexicographical order", () => {
+      system.createAccount(1, "Z");
+      system.createAccount(2, "M");
+      system.createAccount(3, "A");
+
+      system.deposit(4, "Z", 100);
+      system.deposit(5, "M", 100);
+      system.deposit(6, "A", 100);
+
+      system.transfer(7, "Z", "M", 10);
+      system.transfer(8, "M", "A", 10);
+      system.transfer(9, "A", "Z", 10);
+
+      expect(system.topSpenders(10, 3)).toEqual([
+        "A(10)",
+        "M(10)",
+        "Z(10)",
+      ]);
+    });
+
+    it("does not count failed transfers", () => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+      system.deposit(3, "A", 50);
+
+      expect(system.transfer(4, "A", "B", 51)).toBeNull();
+      expect(system.transfer(5, "A", "MISSING", 10)).toBeNull();
+      expect(system.transfer(6, "MISSING", "B", 10)).toBeNull();
+      expect(system.transfer(7, "A", "A", 10)).toBeNull();
+
+      expect(system.topSpenders(8, 2)).toEqual(["A(0)", "B(0)"]);
+    });
+
+    it("returns only the requested number of accounts", () => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+      system.createAccount(3, "C");
+
+      system.deposit(4, "A", 100);
+      system.transfer(5, "A", "B", 30);
+
+      expect(system.topSpenders(6, 1)).toEqual(["A(30)"]);
+    });
+
+    it("returns all accounts when n is greater than the number of accounts", () => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+
+      expect(system.topSpenders(3, 5)).toEqual(["A(0)", "B(0)"]);
+    });
+
+    it("includes accounts with no outgoing transfers when there is room", () => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+      system.createAccount(3, "C");
+
+      system.deposit(4, "A", 100);
+      system.transfer(5, "A", "B", 40);
+
+      expect(system.topSpenders(6, 3)).toEqual([
+        "A(40)",
+        "B(0)",
+        "C(0)",
+      ]);
+    });
+  });
 });
