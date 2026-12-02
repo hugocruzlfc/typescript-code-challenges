@@ -1,19 +1,21 @@
 # Parcel Tracking System
 
-An in-memory parcel tracking system implemented in TypeScript as part of the TypeScript Code Challenges collection.
+An in-memory parcel tracking system implemented in TypeScript as part of the [TypeScript Code Challenges](https://github.com/hugocruzlfc/typescript-code-challenges) collection.
 
 ## Overview
 
-The system manages parcels identified by a unique ID. Each parcel contains multiple attributes represented as key-value pairs.
+The system stores parcels by ID. Each parcel contains named attributes with numeric values.
 
-The implementation supports:
+Implemented operations:
 
-- Creating and updating parcel attributes.
-- Retrieving attribute values.
-- Conditional attribute updates.
-- Conditional attribute removal.
-- Listing all parcel attributes.
-- Searching attributes by prefix.
+- `setAttribute` — create a parcel and set or overwrite an attribute.
+- `getAttribute` — retrieve an attribute value.
+- `updateIfMatch` — update an attribute only when its current value matches an expected value.
+- `removeIfMatch` — remove an attribute only when its current value matches an expected value.
+- `getAllAttributes` — list all attributes in the parcel.
+- `getAttributesByPrefix` — return the first attribute whose name starts with a prefix.
+
+See [statement.md](./statement.md) for the complete functional specification and method signatures.
 
 ## Project Structure
 
@@ -32,104 +34,103 @@ parcel-tracking-system/
 
 ### Inheritance
 
-The implementation uses a base class:
+`ParcelTrackingSystemInterface` provides the base class and method signatures with default implementations.
 
-`ParcelTrackingSystemInterface`
-
-The concrete implementation extends this class:
-
-`ParcelTrackingSystem`
-
-The child class overrides the default methods and provides the actual business logic.
+`ParcelTrackingSystem` extends the base class and overrides its methods with the actual behaviour.
 
 ### Data Structure
 
-The system uses a nested JavaScript Map:
+The implementation uses a nested map:
 
 ```ts
-Map<string, Map<string, number>>;
+Map<string, Map<string, number>>
 ```
 
-Structure:
+- The outer map associates each `parcelId` with its parcel.
+- The inner map associates each attribute name with its numeric value.
+
+Example:
 
 ```text
 ParcelTrackingSystem
-│
 ├── PKG-001
 │   ├── priority → 4
 │   ├── actual → 20
 │   └── location → 30
-│
 └── PKG-002
     ├── priority → 9
     └── zone → 6
 ```
 
-This structure provides direct access to parcels and their attributes.
+This allows direct average-time lookup by parcel ID and attribute name.
 
-## Operations
-
-| Method                | Description                        | Return         |
-| --------------------- | ---------------------------------- | -------------- |
-| setAttribute          | Creates or overwrites an attribute | void           |
-| getAttribute          | Retrieves an attribute value       | number or null |
-| updateIfMatch         | Conditionally updates an attribute | boolean        |
-| removeIfMatch         | Conditionally removes an attribute | boolean        |
-| getAllAttributes      | Lists parcel attributes            | string[]       |
-| getAttributesByPrefix | Searches attributes by prefix      | string[]       |
-
-## Example
+## Usage
 
 ```ts
+import { ParcelTrackingSystem } from "./src/parcel-tracking-system.js";
+
 const system = new ParcelTrackingSystem();
 
 system.setAttribute(0, "PKG-001", "priority", 4);
 system.setAttribute(1, "PKG-001", "actual", 20);
 system.setAttribute(2, "PKG-001", "location", 30);
 
-// Retrieve an attribute
 system.getAttribute(3, "PKG-001", "priority");
 // 4
 
-// Conditional update
 system.updateIfMatch(4, "PKG-001", "priority", 4, 9);
 // true
 
-// Conditional removal
 system.removeIfMatch(5, "PKG-001", "location", 30);
 // true
 
-// Retrieve all attributes
 system.getAllAttributes(6, "PKG-001");
 // ["priority(9)", "actual(20)"]
 
-// Search by prefix
 system.getAttributesByPrefix(7, "PKG-001", "a");
 // ["actual(20)"]
 ```
 
-## Implementation Decisions
+## Behaviour and Limitations
 
-- **Map:** Used for efficient lookup, insertion and deletion.
-- **Nested Map:** Separates parcel identification from attribute storage.
-- **Inheritance:** Reuses the method contracts defined by the base class.
-- **Method overriding:** Implements the actual behavior in the concrete class.
-- **Conditional operations:** Reuse attribute lookup to validate expected values.
-- **Prefix matching:** Uses `String.prototype.startsWith()`.
+- Parcels and attributes are stored in memory.
+- Attribute names are unique within a parcel.
+- Updating an existing attribute preserves its insertion position.
+- `getAllAttributes` preserves insertion order.
+- `getAttributesByPrefix` returns the first matching attribute in insertion order, not every match.
+- Prefix matching is case-sensitive.
+- Missing parcels and attributes are handled without throwing errors.
+- The timestamp parameter is accepted by every operation but is not used to store historical states or implement time-based behaviour.
+- Removing an attribute does not remove its parcel from the outer map.
 
-The current implementation stores the latest value of each attribute. It does not maintain historical versions.
+These behaviours describe the current implementation; they should not be confused with additional requirements from a different challenge level.
+
+## Complexity Analysis
+
+Let `n` be the number of attributes in the target parcel.
+
+| Operation | Average / worst-case time | Notes |
+| --- | --- | --- |
+| `setAttribute` | O(1) average | Map insertion or overwrite |
+| `getAttribute` | O(1) average | Two map lookups |
+| `updateIfMatch` | O(1) average | Lookup followed by update |
+| `removeIfMatch` | O(1) average | Lookup followed by deletion |
+| `getAllAttributes` | O(n) | Visits every attribute |
+| `getAttributesByPrefix` | O(n) worst case | Stops at the first match |
+
+The nested map uses O(p + a) space, where `p` is the number of parcels and `a` is the total number of stored attributes.
 
 ## Testing
 
-Tests are implemented using Vitest.
+Tests use [Vitest](https://vitest.dev/).
 
-Run the test suite:
+From the repository root:
 
 ```bash
 pnpm test:run
 ```
 
-Run tests in watch mode:
+Run in watch mode:
 
 ```bash
 pnpm test
@@ -143,17 +144,10 @@ pnpm check
 
 ## Concepts Practiced
 
-- TypeScript classes and inheritance.
-- Method overriding.
-- Type annotations and return types.
-- JavaScript Map and nested data structures.
-- Array transformations.
-- String prefix matching.
+- TypeScript classes, inheritance and method overriding.
+- Explicit parameter and return types.
+- Nested `Map` data structures.
 - Conditional updates and deletions.
-- Unit testing with Vitest.
-
-## Challenge Reference
-
-Original challenge: Parcel Tracking System.
-
-The original requirements are documented in `statement.md`.
+- Array iteration and transformation.
+- String prefix matching with `startsWith`.
+- Unit testing and edge-case coverage with Vitest.
