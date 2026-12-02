@@ -24,4 +24,16 @@ export interface BankingSystemInterface {
     accountId: string,
     paymentId: string,
   ): boolean;
+
+  mergeAccounts(
+    timestamp: number,
+    survivingAccountId: string,
+    mergedAccountId: string,
+  ): boolean;
+
+  getBalance(
+    timestamp: number,
+    accountId: string,
+    timeAt: number,
+  ): number | null;
 }
