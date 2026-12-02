@@ -7,7 +7,9 @@
   "scripts": {
     "test": "vitest",
     "test:run": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepare": "husky",
+    "check": "tsc --noEmit"
   },
   "repository": {
     "type": "git",
@@ -22,9 +24,25 @@
   "homepage": "https://github.com/hugocruzlfc/typescript-code-challenges#readme",
   "devDependencies": {
     "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "typescript": "^7.0.2",
+    "jiti": "^2.7.0",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.1",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "typescript": "^5",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*.{js,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{md,html,json}": "prettier --write"
   }
 }
