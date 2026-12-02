@@ -11,4 +11,17 @@ export interface BankingSystemInterface {
   ): number | null;
 
   topSpenders(timestamp: number, n: number): string[];
+
+  schedulePayment(
+    timestamp: number,
+    accountId: string,
+    amount: number,
+    delay: number,
+  ): string | null;
+
+  cancelScheduledPayment(
+    timestamp: number,
+    accountId: string,
+    paymentId: string,
+  ): boolean;
 }
