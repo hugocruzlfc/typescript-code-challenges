@@ -328,4 +328,132 @@ describe("BankingSystem", () => {
       expect(system.cancelScheduledPayment(6, "A", paymentId)).toBe(false);
     });
   });
+
+  describe("mergeAccounts", () => {
+    beforeEach(() => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+      system.createAccount(3, "C");
+      system.deposit(4, "A", 300);
+      system.deposit(5, "B", 200);
+      system.transfer(6, "A", "C", 50);
+      system.transfer(7, "B", "C", 25);
+    });
+
+    it("merges balances and outgoing totals into the surviving account", () => {
+      expect(system.mergeAccounts(8, "A", "B")).toBe(true);
+
+      expect(system.deposit(9, "A", 1)).toBe(426);
+      expect(system.deposit(10, "B", 1)).toBeNull();
+      expect(system.topSpenders(11, 3)).toEqual(["A(75)", "C(0)"]);
+    });
+
+    it("returns false when either account does not exist", () => {
+      expect(system.mergeAccounts(8, "A", "MISSING")).toBe(false);
+      expect(system.mergeAccounts(9, "MISSING", "A")).toBe(false);
+    });
+
+    it("returns false when both account IDs are the same", () => {
+      expect(system.mergeAccounts(8, "A", "A")).toBe(false);
+      expect(system.deposit(9, "A", 1)).toBe(251);
+    });
+
+    it("does not change balances when a merge fails", () => {
+      expect(system.mergeAccounts(8, "A", "MISSING")).toBe(false);
+      expect(system.deposit(9, "A", 1)).toBe(251);
+      expect(system.deposit(10, "B", 1)).toBe(175);
+    });
+
+    it("reassigns pending payments from the merged account", () => {
+      const paymentId = system.schedulePayment(8, "B", 100, 5);
+
+      expect(system.mergeAccounts(9, "A", "B")).toBe(true);
+      expect(system.cancelScheduledPayment(10, "A", paymentId!)).toBe(true);
+      expect(system.deposit(14, "A", 1)).toBe(426);
+    });
+
+    it("executes reassigned pending payments against the surviving account", () => {
+      system.schedulePayment(8, "B", 100, 5);
+
+      expect(system.mergeAccounts(9, "A", "B")).toBe(true);
+      expect(system.deposit(13, "A", 1)).toBe(326);
+      expect(system.topSpenders(14, 2)).toEqual(["A(175)", "C(0)"]);
+    });
+
+    it("processes due payments before merging accounts", () => {
+      system.schedulePayment(8, "B", 100, 1);
+
+      expect(system.mergeAccounts(9, "A", "B")).toBe(true);
+      expect(system.deposit(10, "A", 1)).toBe(326);
+    });
+
+    it("does not allow a merged account ID to be recreated", () => {
+      expect(system.mergeAccounts(8, "A", "B")).toBe(true);
+      expect(system.createAccount(9, "B")).toBe(false);
+    });
+  });
+
+  describe("getBalance", () => {
+    beforeEach(() => {
+      system.createAccount(1, "A");
+      system.createAccount(2, "B");
+      system.deposit(3, "A", 100);
+      system.transfer(4, "A", "B", 30);
+    });
+
+    it("returns the balance at the requested historical timestamp", () => {
+      expect(system.getBalance(5, "A", 1)).toBe(0);
+      expect(system.getBalance(5, "A", 3)).toBe(100);
+      expect(system.getBalance(5, "A", 4)).toBe(70);
+      expect(system.getBalance(5, "B", 4)).toBe(30);
+    });
+
+    it("returns null when the account did not exist at the requested time", () => {
+      expect(system.getBalance(5, "A", 0)).toBeNull();
+      expect(system.getBalance(5, "MISSING", 5)).toBeNull();
+    });
+
+    it("returns null when the requested time is later than the query timestamp", () => {
+      expect(system.getBalance(5, "A", 6)).toBeNull();
+    });
+
+    it("returns the latest balance when multiple operations share a timestamp", () => {
+      system.deposit(5, "A", 10);
+      system.deposit(5, "A", 20);
+
+      expect(system.getBalance(5, "A", 5)).toBe(100);
+    });
+
+    it("includes scheduled payments in the historical balance", () => {
+      system.schedulePayment(5, "A", 20, 3);
+
+      expect(system.getBalance(10, "A", 7)).toBe(50);
+      expect(system.getBalance(10, "A", 8)).toBe(50);
+    });
+
+    it("preserves the merged account history before the merge timestamp", () => {
+      system.deposit(5, "B", 40);
+      system.mergeAccounts(6, "A", "B");
+
+      expect(system.getBalance(7, "B", 5)).toBe(70);
+      expect(system.getBalance(7, "B", 6)).toBeNull();
+      expect(system.getBalance(7, "B", 7)).toBeNull();
+    });
+
+    it("returns the combined balance for the surviving account at merge time", () => {
+      system.deposit(5, "B", 40);
+      system.mergeAccounts(6, "A", "B");
+
+      expect(system.getBalance(7, "A", 5)).toBe(70);
+      expect(system.getBalance(7, "A", 6)).toBe(110);
+    });
+
+    it("records scheduled payment execution at its due timestamp", () => {
+      system.schedulePayment(5, "A", 20, 2);
+
+      expect(system.getBalance(10, "A", 6)).toBe(70);
+      expect(system.getBalance(10, "A", 7)).toBe(50);
+    });
+  });
+
 });
