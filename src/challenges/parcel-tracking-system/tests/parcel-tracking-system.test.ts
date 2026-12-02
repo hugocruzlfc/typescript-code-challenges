@@ -163,7 +163,7 @@ describe("ParcelTrackingSystem", () => {
       system.setAttribute(1, "PKG-001", "actual", 20);
 
       expect(system.getAttributesByPrefix(2, "PKG-001", "")).toEqual([
-        "priority(4)",
+        "actual(20)",
       ]);
     });
 

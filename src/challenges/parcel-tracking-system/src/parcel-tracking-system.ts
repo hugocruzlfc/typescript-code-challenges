@@ -74,18 +74,16 @@ export class ParcelTrackingSystem extends ParcelTrackingSystemInterface {
     parcelId: string,
     prefix: string,
   ): string[] {
-    const parcel = this.parcels.get(parcelId);
+    const attributes = this.parcels.get(parcelId);
 
-    if (!parcel) {
+    if (!attributes) {
       return [];
     }
 
-    for (const [attribute, value] of parcel.entries()) {
-      if (attribute.startsWith(prefix)) {
-        return [`${attribute}(${value})`];
-      }
-    }
+    const firstMatch = [...attributes.entries()]
+      .filter(([attribute]) => attribute.startsWith(prefix))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))[0];
 
-    return [];
+    return firstMatch ? [`${firstMatch[0]}(${firstMatch[1]})`] : [];
   }
 }
