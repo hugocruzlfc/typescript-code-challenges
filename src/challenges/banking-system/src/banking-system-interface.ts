@@ -1,24 +1,14 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
+export interface BankingSystemInterface {
+  createAccount(timestamp: number, accountId: string): boolean;
 
-export class BankingSystemInterface {
-  createAccount(timestamp: number, accountId: string): boolean {
-    return false;
-  }
-
-  deposit(
-    timestamp: number,
-    accountId: string,
-    amount: number,
-  ): number | null {
-    return null;
-  }
+  deposit(timestamp: number, accountId: string, amount: number): number | null;
 
   transfer(
     timestamp: number,
     sourceAccountId: string,
     targetAccountId: string,
     amount: number,
-  ): number | null {
-    return null;
-  }
+  ): number | null;
+
+  topSpenders(timestamp: number, n: number): string[];
 }
