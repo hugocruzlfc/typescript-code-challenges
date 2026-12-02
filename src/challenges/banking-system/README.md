@@ -4,16 +4,15 @@ An in-memory banking system implemented in TypeScript as part of the [TypeScript
 
 ## Current Scope
 
-The current exercise is **Level 1 — Account Management**:
+This challenge is progressive and currently covers:
 
-- Create accounts.
-- Deposit money.
-- Transfer money between accounts.
-- Reject invalid operations without changing balances.
+- **Level 1 — Account Management:** create accounts, deposit funds and transfer money.
+- **Level 2 — Spending Rankings:** rank accounts by their accumulated outgoing amounts.
+- **Level 3 — Scheduled Payments:** schedule future payments, execute them automatically and cancel pending payments.
 
-Future levels will introduce rankings, scheduled payments, account merging and historical balance queries. They are intentionally out of scope until Level 1 is complete.
+Level 4 (account merging and historical balance queries) is not part of the current implementation.
 
-See [statement.md](./statement.md) for the full Level 1 specification and method signatures.
+See [statement.md](./statement.md) for the complete specification and method signatures.
 
 ## Project Structure
 
@@ -30,11 +29,12 @@ banking-system/
 
 ## Architecture
 
-- `BankingSystemInterface` defines the public API and default return values.
-- `BankingSystem` extends the interface and contains the implementation.
-- The initial implementation is intentionally left for the learner.
-
-A suitable starting data structure for Level 1 is a `Map<string, number>`, where each key is an account ID and each value is its current balance. You are free to choose another data structure if you can justify it.
+- `BankingSystemInterface` defines the public API.
+- `BankingSystem` implements that contract and keeps account balances, outgoing totals and scheduled payments in Maps.
+- Scheduled payments have an ID, account ID, execution timestamp, amount and lifecycle status.
+- Pending payments are processed in execution-time order before each public operation. Payments with the same execution timestamp retain their creation order.
+- A scheduled payment is debited only when it becomes due and the account has sufficient funds.
+- Successful scheduled payments count toward the account's outgoing spending total. Failed and cancelled payments do not.
 
 ## Testing
 
@@ -61,8 +61,10 @@ pnpm check
 ## Concepts Practiced
 
 - Maps and keyed state.
+- TypeScript interfaces and implementation contracts.
 - Conditional operations and validation.
 - Atomic state changes.
-- Handling missing entities.
-- Maintaining invariants (balances must not become negative).
-- Unit testing and edge cases.
+- Maintaining balance invariants.
+- Aggregation and deterministic sorting.
+- Scheduled operations and lifecycle states.
+- Chronological processing and edge-case testing.
