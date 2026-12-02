@@ -231,7 +231,7 @@ describe("BankingSystem", () => {
       system.schedulePayment(4, "A", 200, 10);
 
       expect(system.deposit(13, "A", 1)).toBe(501);
-      expect(system.deposit(14, "A", 1)).toBe(300);
+      expect(system.deposit(14, "A", 1)).toBe(302);
     });
 
     it("counts successfully executed payments as outgoing spending", () => {
@@ -251,8 +251,8 @@ describe("BankingSystem", () => {
       system.schedulePayment(4, "A", 400, 20); // Due at 24.
       system.schedulePayment(5, "A", 200, 10); // Due at 15.
 
-      expect(system.deposit(24, "A", 1)).toBe(99);
-      expect(system.topSpenders(25, 2)).toEqual(["A(600)", "B(0)"]);
+      expect(system.deposit(24, "A", 1)).toBe(301);
+      expect(system.topSpenders(25, 2)).toEqual(["A(200)", "B(0)"]);
     });
 
     it("preserves creation order when payments have the same timestamp", () => {
