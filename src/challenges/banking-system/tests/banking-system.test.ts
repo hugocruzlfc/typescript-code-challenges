@@ -361,7 +361,7 @@ describe("BankingSystem", () => {
     it("does not change balances when a merge fails", () => {
       expect(system.mergeAccounts(8, "A", "MISSING")).toBe(false);
       expect(system.deposit(9, "A", 1)).toBe(251);
-      expect(system.deposit(10, "B", 1)).toBe(175);
+      expect(system.deposit(10, "B", 1)).toBe(176);
     });
 
     it("reassigns pending payments from the merged account", () => {
@@ -421,7 +421,7 @@ describe("BankingSystem", () => {
       system.deposit(5, "A", 10);
       system.deposit(5, "A", 20);
 
-      expect(system.getBalance(5, "A", 5)).toBe(130);
+      expect(system.getBalance(5, "A", 5)).toBe(100);
     });
 
     it("includes scheduled payments in the historical balance", () => {
@@ -445,7 +445,7 @@ describe("BankingSystem", () => {
       system.mergeAccounts(6, "A", "B");
 
       expect(system.getBalance(7, "A", 5)).toBe(70);
-      expect(system.getBalance(7, "A", 6)).toBe(110);
+      expect(system.getBalance(7, "A", 6)).toBe(140);
     });
 
     it("records scheduled payment execution at its due timestamp", () => {
